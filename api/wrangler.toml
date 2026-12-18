@@ -1,0 +1,13 @@
+name = "louis-aline-api"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "la-chocolate-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "drizzle"
+
+[vars]
+APP_ENV = "development"
+JWT_SECRET = "louis-aline-axis-2026-dev-secret-change-in-prod"

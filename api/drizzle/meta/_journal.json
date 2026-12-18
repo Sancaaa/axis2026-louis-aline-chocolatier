@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797795474094,
+      "tag": "0000_same_lockjaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797953227888,
+      "tag": "0001_stock_movement_raw_material",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798042841290,
+      "tag": "0002_lot_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798129241290,
+      "tag": "0003_flavour_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798200000000,
+      "tag": "0004_recipe_seed_state",
+      "breakpoints": true
+    }
+  ]
+}
