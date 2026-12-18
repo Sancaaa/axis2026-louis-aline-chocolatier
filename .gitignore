@@ -1,0 +1,44 @@
+# Dependencies & builds
+node_modules/
+dist/
+.wrangler/
+.vite/
+
+# Secrets & local env
+.env
+.env.*
+.dev.vars
+
+# Sensitive scraped browser auth/profile data (NEVER COMMIT)
+catalog/auth/
+catalog/profile/
+catalog/node_modules/
+
+# Obsolete WhatsApp images in root
+WhatsApp Image *.jpeg
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+
+# Allow env templates
+!.env.example
+
+# Competition guidebook (saved web page, not source)
+Guidebook Peserta*
+
+# Build artifacts & caches
+*.tsbuildinfo
+.cache/
+coverage/
+
+# Local databases & Playwright output
+*.sqlite
+*.sqlite-*
+test-results/
+playwright-report/
+
+# Editor
+.vscode/
+.idea/
