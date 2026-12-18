@@ -1,0 +1,8 @@
+{
+  "name": "louis-aline",
+  "private": true,
+  "scripts": {
+    "typecheck": "npm --prefix web run typecheck && npm --prefix api run typecheck",
+    "check": "npm run typecheck"
+  }
+}
