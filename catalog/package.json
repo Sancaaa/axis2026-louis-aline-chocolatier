@@ -1,0 +1,11 @@
+{
+  "name": "wa-catalog-playwright",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node scrape-web.js"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}
