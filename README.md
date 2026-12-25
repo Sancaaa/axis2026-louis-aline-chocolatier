@@ -116,8 +116,8 @@ Pengujian terpadu dilakukan pada aplikasi lokal melalui peramban *desktop* (`144
 
 - **Website yang sudah di-deploy:** https://chocolatier.tecfest.site
 - **Repository source code:** https://github.com/Sancaaa/axis2026-louis-aline-chocolatier/
-- **Video demo (maksimal 3 menit):** [Menunggu Tautan Video]
-- **Dokumen ringkasan PDF (3 sampai 5 halaman):** [Menunggu Unggahan PDF Ringkasan / report-draft.pdf]
+- **Video demo (maksimal 3 menit):** [[Tautan Video Demo](https://bit.ly/videoLouisAlineChocolatier)]
+- **Dokumen ringkasan PDF (3 sampai 5 halaman):** [[report-draft.pdf](https://drive.google.com/file/d/1f5oLtp5CMllbP4ZXfotCJ2Hbaj8V8MYw/view?usp=sharing)]
 
 Pastikan seluruh tautan dapat diakses oleh dewan juri selama penjurian.
 
