@@ -34,19 +34,32 @@ export function AdminLoginPage() {
   return (
     <div className="min-h-screen grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] bg-white admin-surface">
       {/* Brand side */}
-      <aside className="hidden lg:flex flex-col justify-between bg-[#2F140D] text-[#F5EFEA] px-12 py-10">
-        <LAWordmark variant="dark" size="md" className="h-10" />
-        <div className="space-y-3 max-w-[34ch]">
-          <p className="text-3xl font-semibold leading-[1.18] tracking-[-0.02em] text-white">
-            Delicious chocolates in elegant boxes.
-          </p>
-          <p className="text-[15px] leading-[1.65] text-[#F5EFEA]/80">
-            Denpasar kitchen, orders, and accounts.
+      <aside className="relative overflow-hidden hidden lg:flex flex-col justify-between bg-[#2F140D] text-[#F5EFEA] px-12 py-10">
+        <img
+          src="/assets/Box/art-pralines-24pcs-flower.jpg"
+          alt="Louis-Aline Chocolatier assorted art pralines box"
+          className="absolute inset-0 w-full h-full object-cover object-center brightness-75"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#2F140D]/80 via-[#2F140D]/55 to-[#1E0C07]/95"
+        />
+        <div className="relative z-10">
+          <LAWordmark variant="dark" size="md" className="h-10" />
+        </div>
+        <div className="relative z-10 space-y-6">
+          <div className="space-y-2 max-w-[34ch]">
+            <p className="text-3xl font-semibold leading-[1.18] tracking-[-0.02em] text-white drop-shadow-sm">
+              Delicious chocolates in elegant boxes.
+            </p>
+            <p className="text-[15px] leading-[1.65] text-[#F5EFEA]/90 drop-shadow-sm">
+              Denpasar kitchen, orders, and accounts.
+            </p>
+          </div>
+          <p className="text-[13px] text-[#F5EFEA]/75 drop-shadow-sm">
+            Staff workspace. Access is limited to kitchen and owner accounts.
           </p>
         </div>
-        <p className="text-[13px] text-[#F5EFEA]/65">
-          Staff workspace. Access is limited to kitchen and owner accounts.
-        </p>
       </aside>
 
       {/* Form side */}
