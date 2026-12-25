@@ -119,7 +119,6 @@ Pengujian terpadu dilakukan pada aplikasi lokal melalui peramban *desktop* (`144
 - **Video demo (maksimal 3 menit):** [[Tautan Video Demo](https://bit.ly/videoLouisAlineChocolatier)]
 - **Dokumen ringkasan PDF (3 sampai 5 halaman):** [[report-draft.pdf](https://drive.google.com/file/d/1f5oLtp5CMllbP4ZXfotCJ2Hbaj8V8MYw/view?usp=sharing)]
 
-Pastikan seluruh tautan dapat diakses oleh dewan juri selama penjurian.
 
 ## 9. Akun Demonstrasi untuk Juri
 
