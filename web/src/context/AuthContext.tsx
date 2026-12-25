@@ -12,8 +12,6 @@ interface AuthContextValue {
   user: AdminUser | null;
   checking: boolean;
   login: (email: string, password: string) => Promise<void>;
-  ensureSession: (role?: 'owner' | 'kitchen') => Promise<AdminUser | null>;
-  switchRole: (role: 'owner' | 'kitchen') => Promise<void>;
   logout: () => void;
 }
 
@@ -47,32 +45,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.user);
   }, []);
 
-  const ensureSession = useCallback(async (role: 'owner' | 'kitchen' = 'owner') => {
-    const res = await apiFetch<{ token: string; user: AdminUser }>('/api/admin/auth/session', {
-      method: 'POST',
-      body: JSON.stringify({ role }),
-    });
-    setAdminToken(res.token);
-    setUser(res.user);
-    return res.user;
-  }, []);
-
-  const switchRole = useCallback(async (role: 'owner' | 'kitchen') => {
-    const res = await apiFetch<{ token: string; user: AdminUser }>('/api/admin/auth/session', {
-      method: 'POST',
-      body: JSON.stringify({ role }),
-    });
-    setAdminToken(res.token);
-    setUser(res.user);
-  }, []);
-
   const logout = useCallback(() => {
     setAdminToken(null);
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, ensureSession, switchRole, logout }}>
+    <AuthContext.Provider value={{ user, checking, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

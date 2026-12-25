@@ -6,10 +6,14 @@ import { LAWordmark } from '../../components/BrandMark';
 
 /** Only allow internal /admin paths as a post-login target (no open redirects). */
 function safeRedirect(from: unknown): string {
-  if (typeof from === 'string' && from.startsWith('/admin') && !from.startsWith('/admin/login')) {
-    return from;
-  }
-  return '/admin';
+  if (typeof from !== 'string') return '/admin';
+  const isAdminPath =
+    from === '/admin' || from.startsWith('/admin/') || from.startsWith('/admin?');
+  const isLoginPath =
+    from === '/admin/login' ||
+    from.startsWith('/admin/login/') ||
+    from.startsWith('/admin/login?');
+  return isAdminPath && !isLoginPath ? from : '/admin';
 }
 
 /**
@@ -34,10 +38,19 @@ export function AdminLoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError('Please enter your email and password.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      await login(email, password);
+      await login(trimmedEmail, password);
       navigate(safeRedirect(from), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');

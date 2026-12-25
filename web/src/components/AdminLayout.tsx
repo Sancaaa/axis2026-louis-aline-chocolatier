@@ -4,7 +4,6 @@ import {
   BarChart3,
   Boxes,
   CalendarClock,
-  ChevronDown,
   ClipboardList,
   LogOut,
   Menu,
@@ -15,7 +14,6 @@ import {
   Wallet,
   Wheat,
   X,
-  AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -23,13 +21,6 @@ import { LAWordmark } from './BrandMark';
 import { Sheet } from './ui/overlay';
 import { FOCUS_RING_DARK } from './ui/admin';
 import type { ExpiryReport } from '../types';
-
-interface StaffProfile {
-  id: string;
-  name: string;
-  role: string;
-  roleLabel: string;
-}
 
 interface NavItem {
   to: string;
@@ -128,32 +119,10 @@ export function AdminLayout() {
   const usesCanvasCards = isOverview || isOrders || isInventory || isIngredients || isExpiry || isFinance;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [staff, setStaff] = useState<StaffProfile[]>([]);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-  const [roleSwitchError, setRoleSwitchError] = useState<string | null>(null);
   const [navCounts, setNavCounts] = useState<NavCounts>({ orders: null, inventory: null, ingredients: null, expiry: null });
 
   // Focus management refs for the mobile/tablet Sheet drawer
   const drawerTriggerRef = useRef<HTMLElement | null>(null);
-  // Role menu refs for focus management and outside click handling
-  const roleMenuRef = useRef<HTMLDivElement | null>(null);
-  const roleMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const wasRoleMenuOpenRef = useRef(false);
-
-  // Staff roster comes from the API so names/roles follow the database, not hardcoded strings.
-  useEffect(() => {
-    let cancelled = false;
-    apiFetch<{ staff: StaffProfile[] }>('/api/admin/auth/staff')
-      .then((res) => {
-        if (!cancelled) setStaff(res.staff);
-      })
-      .catch(() => {
-        /* the signed-in user is still shown from the session; the menu just has no other profiles */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -176,77 +145,7 @@ export function AdminLayout() {
     };
   }, [user]);
 
-  // Close the role menu when the sidebar collapses (the trigger disappears).
-  useEffect(() => {
-    if (collapsed) setRoleMenuOpen(false);
-  }, [collapsed]);
-
-  // Focus management, Escape handling, and outside click for the role menu popover
-  useEffect(() => {
-    if (roleMenuOpen) {
-      wasRoleMenuOpenRef.current = true;
-      const timer = setTimeout(() => {
-        const firstItem = roleMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
-        firstItem?.focus();
-      }, 0);
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          setRoleMenuOpen(false);
-          return;
-        }
-        if (e.key === 'Tab' && roleMenuRef.current) {
-          const focusable = Array.from(
-            roleMenuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]')
-          ).filter((el): el is HTMLElement => el instanceof HTMLElement && el.offsetParent !== null);
-          if (!focusable.length) return;
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-          } else if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      };
-      const onClickOutside = (e: MouseEvent) => {
-        const target = e.target as Node;
-        if (roleMenuRef.current && !roleMenuRef.current.contains(target)) {
-          if (roleMenuTriggerRef.current && !roleMenuTriggerRef.current.contains(target)) {
-            setRoleMenuOpen(false);
-          }
-        }
-      };
-      window.addEventListener('keydown', onKey);
-      document.addEventListener('mousedown', onClickOutside, true);
-      return () => {
-        clearTimeout(timer);
-        window.removeEventListener('keydown', onKey);
-        document.removeEventListener('mousedown', onClickOutside, true);
-      };
-    } else if (wasRoleMenuOpenRef.current) {
-      wasRoleMenuOpenRef.current = false;
-      roleMenuTriggerRef.current?.focus();
-    }
-  }, [roleMenuOpen]);
-
-  /**
-   * Switch to another staff profile. The API no longer mints sessions without
-   * credentials, so "switching" means signing out and returning to /admin/login,
-   * where the chosen account has to enter its own password.
-   */
-  function handleRoleSwitch(profile: StaffProfile) {
-    setRoleMenuOpen(false);
-    setRoleSwitchError(null);
-    if (user?.role === profile.role && user?.id === profile.id) return;
-    logout();
-    navigate('/admin/login', { replace: true, state: { from: pathname } });
-  }
-
   function handleSignOut() {
-    setRoleMenuOpen(false);
     logout();
     navigate('/admin/login');
   }
@@ -260,12 +159,20 @@ export function AdminLayout() {
     );
   }
 
-  const staffName = user.name.split(' (')[0];
-  const staffRole = user.role === 'kitchen' ? 'Head Chocolatier' : 'Owner';
-  // Roster from the API, falling back to the signed-in user if the roster request failed.
-  const staffList: StaffProfile[] = staff.length
-    ? staff
-    : [{ id: user.id, name: staffName, role: user.role, roleLabel: staffRole }];
+  const nameMatch = user.name.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+  const staffName = nameMatch ? nameMatch[1].trim() : user.name.trim() || user.email;
+  const staffRole = nameMatch
+    ? nameMatch[2].trim()
+    : user.role
+      ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
+      : 'Staff';
+  const staffInitials = staffName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
   const standings = {
     orders: navCounts.orders,
     inventory: navCounts.inventory,
@@ -432,83 +339,23 @@ export function AdminLayout() {
             {!compact && <span>View Storefront</span>}
           </Link>
 
-          {/* Staff Profile Switcher */}
-          <div className="relative">
-            <button
-              ref={roleMenuTriggerRef}
-              type="button"
-              onClick={() => setRoleMenuOpen((v) => !v)}
-              className={`w-full flex items-center gap-2.5 rounded-[6px] bg-[#513128] hover:bg-[#421E14] text-left transition-colors min-h-[44px] ${FOCUS_RING_DARK} ${
-                compact ? 'justify-center px-0' : 'justify-between px-3 py-2.5'
-              }`}
-              aria-expanded={roleMenuOpen}
-              aria-haspopup="menu"
-              aria-label={compact ? `Staff switcher: ${staffName}, ${staffRole}` : undefined}
-            >
+          {/* Signed-in staff profile */}
+          <div
+            aria-label={compact ? `Signed in as ${staffName}, ${staffRole}` : 'Signed in staff'}
+            title={compact ? `${staffName} — ${staffRole}` : undefined}
+            className={`w-full flex items-center gap-2.5 rounded-[6px] bg-[#513128] min-h-[44px] ${
+              compact ? 'justify-center px-0' : 'px-3 py-2.5'
+            }`}
+          >
             {compact ? (
-              <span className="text-sm font-semibold text-[#DDA83C]">
-                {staffName
-                  .split(' ')
-                  .map((part) => part[0])
-                  .join('')
-                  .slice(0, 2)}
-              </span>
+              <span className="text-sm font-semibold text-[#DDA83C]">{staffInitials}</span>
             ) : (
-              <>
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-[#F5EFEA] truncate">{staffName}</div>
-                  <div className="text-xs text-[#F5EFEA]/70 truncate">{staffRole}</div>
-                </div>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={`w-4 h-4 text-[#F5EFEA]/70 shrink-0 transition-transform ${roleMenuOpen ? 'rotate-180' : ''}`}
-                />
-              </>
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-[#F5EFEA] truncate">{staffName}</div>
+                <div className="text-xs text-[#F5EFEA]/70 truncate">{staffRole}</div>
+              </div>
             )}
-          </button>
-
-          {roleSwitchError && (
-            <div
-              role="alert"
-              className="absolute bottom-full left-0 right-0 mb-1.5 px-3 py-2 bg-[#421E14] border border-[#4D2B22] text-[#F5EFEA] text-xs rounded-[6px] shadow-overlay z-20 flex items-center gap-2"
-            >
-              <AlertCircle className="w-3 h-3 shrink-0 text-[#DDA83C]" aria-hidden="true" />
-              <span>{roleSwitchError}</span>
-            </div>
-          )}
-
-          {roleMenuOpen && (
-            <div
-              ref={roleMenuRef}
-              role="menu"
-              aria-label="Switch staff role"
-              className="absolute bottom-full left-0 right-0 mb-1.5 min-w-[180px] bg-white rounded-[6px] overflow-hidden shadow-overlay z-20"
-            >
-              {staffList.map((profile, idx) => {
-                const isCurrent = user.id === profile.id && user.role === profile.role;
-                return (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleRoleSwitch(profile)}
-                    className={`w-full px-3 py-2.5 text-left hover:bg-[#F5EFEA] ${
-                      idx > 0 ? 'border-t border-[#E6DDD6]' : ''
-                    } transition-colors flex items-center justify-between min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F140D]`}
-                  >
-                    <div>
-                      <div className="text-sm text-[#2F140D]">{profile.name}</div>
-                      <div className="text-xs text-[#5C4640]">{profile.roleLabel}</div>
-                    </div>
-                    {isCurrent && (
-                      <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#DDA83C] shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+          </div>
 
         <button
           type="button"
