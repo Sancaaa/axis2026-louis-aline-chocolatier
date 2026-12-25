@@ -24,6 +24,13 @@ import { Sheet } from './ui/overlay';
 import { FOCUS_RING_DARK } from './ui/admin';
 import type { ExpiryReport } from '../types';
 
+interface StaffProfile {
+  id: string;
+  name: string;
+  role: string;
+  roleLabel: string;
+}
+
 interface NavItem {
   to: string;
   label: string;
@@ -108,7 +115,7 @@ async function fetchNavCounts(): Promise<NavCounts> {
 }
 
 export function AdminLayout() {
-  const { user, checking, ensureSession, switchRole, logout } = useAuth();
+  const { user, checking, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isOverview = pathname === '/admin' || pathname === '/admin/';
@@ -121,10 +128,8 @@ export function AdminLayout() {
   const usesCanvasCards = isOverview || isOrders || isInventory || isIngredients || isExpiry || isFinance;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [bootstrapping, setBootstrapping] = useState(false);
-  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [staff, setStaff] = useState<StaffProfile[]>([]);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-  const [switchingRole, setSwitchingRole] = useState(false);
   const [roleSwitchError, setRoleSwitchError] = useState<string | null>(null);
   const [navCounts, setNavCounts] = useState<NavCounts>({ orders: null, inventory: null, ingredients: null, expiry: null });
 
@@ -135,13 +140,20 @@ export function AdminLayout() {
   const roleMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const wasRoleMenuOpenRef = useRef(false);
 
+  // Staff roster comes from the API so names/roles follow the database, not hardcoded strings.
   useEffect(() => {
-    if (checking || user || bootstrapping) return;
-    setBootstrapping(true);
-    ensureSession('owner')
-      .catch((err) => setBootstrapError(err instanceof Error ? err.message : 'Unable to start staff session.'))
-      .finally(() => setBootstrapping(false));
-  }, [checking, user, bootstrapping, ensureSession]);
+    let cancelled = false;
+    apiFetch<{ staff: StaffProfile[] }>('/api/admin/auth/staff')
+      .then((res) => {
+        if (!cancelled) setStaff(res.staff);
+      })
+      .catch(() => {
+        /* the signed-in user is still shown from the session; the menu just has no other profiles */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -220,49 +232,23 @@ export function AdminLayout() {
     }
   }, [roleMenuOpen]);
 
-  async function handleRoleSwitch(role: 'owner' | 'kitchen') {
+  /**
+   * Switch to another staff profile. The API no longer mints sessions without
+   * credentials, so "switching" means signing out and returning to /admin/login,
+   * where the chosen account has to enter its own password.
+   */
+  function handleRoleSwitch(profile: StaffProfile) {
     setRoleMenuOpen(false);
-    if (user?.role === role) return;
-    setSwitchingRole(true);
     setRoleSwitchError(null);
-    try {
-      await switchRole(role);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to switch role. Please try again.';
-      setRoleSwitchError(message);
-    } finally {
-      setSwitchingRole(false);
-    }
+    if (user?.role === profile.role && user?.id === profile.id) return;
+    logout();
+    navigate('/admin/login', { replace: true, state: { from: pathname } });
   }
 
   function handleSignOut() {
     setRoleMenuOpen(false);
     logout();
     navigate('/admin/login');
-  }
-
-  if (bootstrapError && !user) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-6">
-        <div className="max-w-sm w-full text-center space-y-5">
-          <div className="flex justify-center">
-            <LAWordmark variant="light" size="md" />
-          </div>
-          <h1 className="text-3xl font-semibold text-[#2F140D]">Unable to Connect</h1>
-          <p className="text-sm text-[#8A2B36]">{bootstrapError}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setBootstrapError(null);
-              setBootstrapping(false);
-            }}
-            className="px-6 py-3 rounded-[6px] bg-[#2F140D] hover:bg-[#421E14] text-white text-sm font-medium min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F140D] focus-visible:ring-offset-2"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
   }
 
   if (checking || !user) {
@@ -276,6 +262,10 @@ export function AdminLayout() {
 
   const staffName = user.name.split(' (')[0];
   const staffRole = user.role === 'kitchen' ? 'Head Chocolatier' : 'Owner';
+  // Roster from the API, falling back to the signed-in user if the roster request failed.
+  const staffList: StaffProfile[] = staff.length
+    ? staff
+    : [{ id: user.id, name: staffName, role: user.role, roleLabel: staffRole }];
   const standings = {
     orders: navCounts.orders,
     inventory: navCounts.inventory,
@@ -447,7 +437,6 @@ export function AdminLayout() {
             <button
               ref={roleMenuTriggerRef}
               type="button"
-              disabled={switchingRole}
               onClick={() => setRoleMenuOpen((v) => !v)}
               className={`w-full flex items-center gap-2.5 rounded-[6px] bg-[#513128] hover:bg-[#421E14] text-left transition-colors min-h-[44px] ${FOCUS_RING_DARK} ${
                 compact ? 'justify-center px-0' : 'justify-between px-3 py-2.5'
@@ -495,34 +484,28 @@ export function AdminLayout() {
               aria-label="Switch staff role"
               className="absolute bottom-full left-0 right-0 mb-1.5 min-w-[180px] bg-white rounded-[6px] overflow-hidden shadow-overlay z-20"
             >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => void handleRoleSwitch('owner')}
-                className={`w-full px-3 py-2.5 text-left hover:bg-[#F5EFEA] transition-colors flex items-center justify-between min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F140D]`}
-              >
-                <div>
-                  <div className="text-sm text-[#2F140D]">Aline Laurent</div>
-                  <div className="text-xs text-[#5C4640]">Owner</div>
-                </div>
-                {user.role === 'owner' && (
-                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#DDA83C] shrink-0" />
-                )}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => void handleRoleSwitch('kitchen')}
-                className={`w-full px-3 py-2.5 text-left hover:bg-[#F5EFEA] border-t border-[#E6DDD6] transition-colors flex items-center justify-between min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F140D]`}
-              >
-                <div>
-                  <div className="text-sm text-[#2F140D]">Made Putra</div>
-                  <div className="text-xs text-[#5C4640]">Head Chocolatier</div>
-                </div>
-                {user.role === 'kitchen' && (
-                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#DDA83C] shrink-0" />
-                )}
-              </button>
+              {staffList.map((profile, idx) => {
+                const isCurrent = user.id === profile.id && user.role === profile.role;
+                return (
+                  <button
+                    key={profile.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleRoleSwitch(profile)}
+                    className={`w-full px-3 py-2.5 text-left hover:bg-[#F5EFEA] ${
+                      idx > 0 ? 'border-t border-[#E6DDD6]' : ''
+                    } transition-colors flex items-center justify-between min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F140D]`}
+                  >
+                    <div>
+                      <div className="text-sm text-[#2F140D]">{profile.name}</div>
+                      <div className="text-xs text-[#5C4640]">{profile.roleLabel}</div>
+                    </div>
+                    {isCurrent && (
+                      <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#DDA83C] shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -555,31 +538,35 @@ export function AdminLayout() {
       {/* Desktop Sidebar */}
       <aside
         id="admin-desktop-sidebar"
-        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-150 ${collapsed ? 'w-[76px]' : 'w-60'}`}
+        className={`hidden lg:block shrink-0 transition-[width] duration-150 ${collapsed ? 'w-[76px]' : 'w-60'}`}
       >
-        <div className="h-full relative">
-          {sidebarContent(false)}
-          {/* Floating collapse control: half on the rail, half on the workspace, level with the wordmark row. Hit area stays 44px while the visible circle is 32px. */}
-          <button
-            type="button"
-            onClick={() => setCollapsed((v) => !v)}
-            aria-expanded={!collapsed}
-            aria-controls="admin-desktop-sidebar"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`group absolute -right-[22px] top-[14px] z-10 inline-flex h-11 w-11 items-center justify-center rounded-full ${FOCUS_RING_DARK} focus-visible:ring-[#2F140D] focus-visible:ring-offset-2`}
-          >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F5EFEA] text-[#2F140D] border border-[#E6DDD6] shadow-card transition-colors group-hover:bg-white"
+        <div
+          className={`fixed top-0 left-0 h-screen z-30 transition-[width] duration-150 ${collapsed ? 'w-[76px]' : 'w-60'}`}
+        >
+          <div className="h-full relative">
+            {sidebarContent(false)}
+            {/* Floating collapse control: half on the rail, half on the workspace, level with the wordmark row. Hit area stays 44px while the visible circle is 32px. */}
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              aria-expanded={!collapsed}
+              aria-controls="admin-desktop-sidebar"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className={`group absolute -right-[22px] top-[14px] z-10 inline-flex h-11 w-11 items-center justify-center rounded-full ${FOCUS_RING_DARK} focus-visible:ring-[#2F140D] focus-visible:ring-offset-2`}
             >
-              {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-              )}
-            </span>
-          </button>
+              <span
+                aria-hidden="true"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F5EFEA] text-[#2F140D] border border-[#E6DDD6] shadow-card transition-colors group-hover:bg-white"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                )}
+              </span>
+            </button>
+          </div>
         </div>
       </aside>
 

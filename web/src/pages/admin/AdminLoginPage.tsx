@@ -1,21 +1,36 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LAWordmark } from '../../components/BrandMark';
+
+/** Only allow internal /admin paths as a post-login target (no open redirects). */
+function safeRedirect(from: unknown): string {
+  if (typeof from === 'string' && from.startsWith('/admin') && !from.startsWith('/admin/login')) {
+    return from;
+  }
+  return '/admin';
+}
 
 /**
  * DESIGN.md §9: calm #2F140D brand side (logo-gold.png) + clean #FFFFFF sign-in form.
  * Zero demo badges.
  */
 export function AdminLoginPage() {
-  const { login } = useAuth();
+  const { user, checking, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Already signed in: skip the login form and go straight to the requested admin page.
+  if (!checking && user) {
+    return <Navigate to={safeRedirect(from)} replace />;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,7 +38,7 @@ export function AdminLoginPage() {
     setError(null);
     try {
       await login(email, password);
-      navigate('/admin', { replace: true });
+      navigate(safeRedirect(from), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.');
     } finally {
@@ -135,12 +150,6 @@ export function AdminLoginPage() {
               className="inline-flex items-center gap-1.5 hover:text-[#2F140D] transition-colors rounded-[6px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F140D] focus-visible:ring-offset-2"
             >
               <ArrowLeft className="w-4 h-4" /> Return to Storefront
-            </Link>
-            <Link
-              to="/admin"
-              className="text-[#2F140D] underline decoration-[#9E6E24] underline-offset-4 hover:text-[#6B232D] transition-colors rounded-[6px] min-h-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F140D] focus-visible:ring-offset-2"
-            >
-              Open Workspace
             </Link>
           </div>
         </div>

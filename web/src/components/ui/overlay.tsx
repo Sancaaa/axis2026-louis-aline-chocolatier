@@ -64,14 +64,14 @@ export function useOverlayBehavior(
 
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('focusin', onFocusIn);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
 
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('focusin', onFocusIn);
-      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousOverflow;
       previous?.focus?.();
     };
   }, [open, containerRef, initialFocusRef]);

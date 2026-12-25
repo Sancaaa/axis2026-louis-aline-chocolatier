@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { SmoothScroll } from './components/SmoothScroll';
 import { StorefrontLayout } from './components/StorefrontLayout';
 import { AdminLayout } from './components/AdminLayout';
+import { AdminGuard } from './components/AdminGuard';
 import { HomePage } from './pages/storefront/HomePage';
 import { CatalogPage } from './pages/storefront/CatalogPage';
 import { FlavourGuidePage } from './pages/storefront/FlavourGuidePage';
@@ -50,14 +51,16 @@ export default function App() {
 
               {/* Admin ERP Routes */}
               <Route path="/admin/login" element={<AdminLoginPage />} />
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="inventory" element={<AdminInventoryPage />} />
-                <Route path="ingredients" element={<AdminIngredientsPage />} />
-                <Route path="expiry" element={<AdminExpiryPage />} />
-                <Route path="orders" element={<AdminOrdersPage />} />
-                <Route path="finance" element={<AdminFinancePage />} />
-                <Route path="studio" element={<AdminStudioPage />} />
+              <Route element={<AdminGuard />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route path="inventory" element={<AdminInventoryPage />} />
+                  <Route path="ingredients" element={<AdminIngredientsPage />} />
+                  <Route path="expiry" element={<AdminExpiryPage />} />
+                  <Route path="orders" element={<AdminOrdersPage />} />
+                  <Route path="finance" element={<AdminFinancePage />} />
+                  <Route path="studio" element={<AdminStudioPage />} />
+                </Route>
               </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />
