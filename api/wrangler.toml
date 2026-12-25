@@ -5,9 +5,9 @@ compatibility_date = "2025-03-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "la-chocolate-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "25df8789-1f08-48c0-80e3-de6cf56502f0"
 migrations_dir = "drizzle"
 
 [vars]
-APP_ENV = "development"
-JWT_SECRET = "louis-aline-axis-2026-dev-secret-change-in-prod"
+APP_ENV = "production"
+JWT_SECRET = ""
